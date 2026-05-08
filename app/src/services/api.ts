@@ -62,6 +62,15 @@ class AutomationAPI {
     return res.json();
   }
 
+  async setBrowserMode(mode: string) {
+    const res = await fetch(`${API_URL}/api/browser-mode`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ mode }),
+    });
+    return res.json();
+  }
+
   async getStats() {
     const res = await fetch(`${API_URL}/api/stats`);
     return res.json();

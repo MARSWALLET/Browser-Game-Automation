@@ -119,6 +119,11 @@ export default function Home() {
           result = await api.setStrategy(args[0]);
           addLog(`Strategy changed to ${args[0]}`);
           break;
+        case "browserMode":
+          result = await api.setBrowserMode(args[0]);
+          addLog(`Browser mode changed to ${args[0]}`);
+          toast.info(`Browser mode: ${args[0]}`);
+          break;
         case "reset":
           result = await api.resetStats();
           setStats(null);
@@ -288,6 +293,7 @@ export default function Home() {
                   onPause={() => handleAction("pause")}
                   onResume={() => handleAction("resume")}
                   onStrategyChange={(s) => handleAction("strategy", s)}
+                  onBrowserModeChange={(m) => handleAction("browserMode", m)}
                 />
               </div>
 

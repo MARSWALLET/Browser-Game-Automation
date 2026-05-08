@@ -39,6 +39,7 @@ class GameState:
     screen_height: int = 720
     last_screenshot: Optional[str] = None
     status_message: str = "Idle"
+    browser_mode: str = "headless"  # "headless" or "headed"
 
 
 class PlayMeAutomation:
@@ -82,10 +83,24 @@ class PlayMeAutomation:
             except Exception as e:
                 logger.error(f"Screenshot callback error: {e}")
 
-    async def launch(self, headless: bool = None):
+    async def set_browser_mode(self, mode: str = "headless"):
+        """Set browser mode - 'headless' (background) or 'headed' (visual)"""
+        if mode not in ["headless", "headed"]:
+            raise ValueError(f"Invalid browser mode: {mode}. Use 'headless' or 'headed'")
+        self.state.browser_mode = mode
+        self._notify_state()
+        logger.info(f"Browser mode set to: {mode}")
+
+    async def launch(self, headless: bool = None, mode: str = None):
         """Launch the browser and navigate to the game"""
-        hl = headless if headless is not None else HEADLESS
-        logger.info(f"Launching browser (headless={hl})...")
+        # Use mode parameter if provided, otherwise use headless parameter
+        if mode:
+            await self.set_browser_mode(mode)
+            hl = mode == "headless"
+        else:
+            hl = headless if headless is not None else HEADLESS
+        
+        logger.info(f"Launching browser (mode={self.state.browser_mode}, headless={hl})...")
 
         self.playwright = await async_playwright().start()
         self.browser = await self.playwright.chromium.launch(

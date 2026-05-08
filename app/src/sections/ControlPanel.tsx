@@ -37,6 +37,7 @@ interface ControlPanelProps {
   onPause: () => void;
   onResume: () => void;
   onStrategyChange: (strategy: string) => void;
+  onBrowserModeChange: (mode: string) => void;
 }
 
 export default function ControlPanel({
@@ -50,8 +51,10 @@ export default function ControlPanel({
   onPause,
   onResume,
   onStrategyChange,
+  onBrowserModeChange,
 }: ControlPanelProps) {
   const [selectedStrategy, setSelectedStrategy] = useState("conservative");
+  const [browserMode, setBrowserMode] = useState(state.browser_mode || "headless");
 
   const handleStrategyChange = (value: string) => {
     setSelectedStrategy(value);
@@ -70,6 +73,38 @@ export default function ControlPanel({
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
+        {/* Browser Mode Selection */}
+        <div className="space-y-2">
+          <label className="text-sm font-medium text-zinc-300">
+            Browser Mode
+          </label>
+          <Select
+            value={browserMode}
+            onValueChange={(value) => {
+              setBrowserMode(value);
+              onBrowserModeChange(value);
+            }}
+            disabled={state.connected}
+          >
+            <SelectTrigger className="w-full bg-zinc-900 border-zinc-700">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent className="bg-zinc-900 border-zinc-700">
+              <SelectItem value="headless">
+                <span>Headless (Background)</span>
+              </SelectItem>
+              <SelectItem value="headed">
+                <span>Headed (Visual)</span>
+              </SelectItem>
+            </SelectContent>
+          </Select>
+          <p className="text-xs text-zinc-500">
+            {browserMode === "headed" 
+              ? "Shows actual browser window with visible interactions" 
+              : "Runs in background without visible browser"}
+          </p>
+        </div>
+
         {/* Browser Controls */}
         <div className="flex flex-wrap gap-2">
           <Button
