@@ -33,6 +33,10 @@ class StrategyRequest(BaseModel):
     strategy: str
 
 
+class BrowserModeRequest(BaseModel):
+    mode: str  # "headless" or "headed"
+
+
 class HoldRequest(BaseModel):
     tile_index: int
 
@@ -241,6 +245,16 @@ async def set_strategy(request: StrategyRequest):
     try:
         automation.set_strategy(request.strategy)
         return {"success": True, "message": f"Strategy set to {request.strategy}"}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@app.post("/api/browser-mode")
+async def set_browser_mode(request: BrowserModeRequest):
+    """Set browser mode (headless or headed)"""
+    try:
+        await automation.set_browser_mode(request.mode)
+        return {"success": True, "message": f"Browser mode set to {request.mode}"}
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 

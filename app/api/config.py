@@ -9,7 +9,12 @@ GAME_URL = "https://1win.ng/casino/play/v_galaxsysgames:playme?p=d2qb"
 
 # Automation settings
 DEFAULT_BROWSER = "chromium"
-HEADLESS = os.getenv("HEADLESS", "false").lower() == "true"
+# Use actual browser (headed) for visual debugging, headless for background automation
+HEADLESS = os.getenv("HEADLESS", "true").lower() == "true"
+BROWSER_MODES = {
+    "headless": {"headless": True, "name": "Headless (Background)", "description": "Run without visible browser window"},
+    "headed": {"headless": False, "name": "Headed (Visual)", "description": "Show actual browser with interactions"},
+}
 
 # Timing settings (human-like delays, in milliseconds)
 MIN_CLICK_DELAY = 300
