@@ -285,9 +285,11 @@ class PlayMeAutomation:
 
                 # Place bet (click play/start button)
                 await self._place_bet()
+                await self._take_screenshot("after_bet_placed")
 
                 # Wait a moment for the round to start
                 await asyncio.sleep(random.uniform(1.0, 2.0))
+                await self._take_screenshot("round_started")
 
                 # Simulate holding a tile with human-like timing
                 hold_duration = random.randint(
@@ -360,8 +362,9 @@ class PlayMeAutomation:
                         result = "cashout"
                         self.state.is_holding = False
 
-                        # Simulate cashout click with delay
-                        await self._human_like_delay(100, 400)
+                        # Actually click the cashout button
+                        await self.simulate_cashout()
+                        await self._take_screenshot("after_cashout")
 
                         record = RoundRecord(
                             round_id=round_id,
@@ -392,8 +395,8 @@ class PlayMeAutomation:
                 self.state.status_message = f"Round {round_id}: Complete. Waiting..."
                 self._notify_state()
 
-                # Periodic screenshot
-                if round_id % 5 == 0:
+                # Take more frequent screenshots to debug
+                if round_id % 1 == 0:
                     await self._take_screenshot(f"round_{round_id}")
 
                 between_rounds = random.randint(MIN_BETWEEN_ROUNDS, MAX_BETWEEN_ROUNDS)
@@ -412,17 +415,52 @@ class PlayMeAutomation:
         self._notify_state()
 
     async def _place_bet(self):
-        """Simulate placing a bet (clicking the play button)"""
-        if self.page:
-            try:
-                # Try to find and click the play button
-                # Note: In actual implementation, this would target the game's specific button
+        """Place a bet by clicking the play button"""
+        if not self.page:
+            return
+
+        try:
+            logger.info("Attempting to place bet...")
+            
+            # Wait for the page to be interactive
+            await asyncio.sleep(0.5)
+            
+            # Try multiple selector strategies to find the play/start button
+            selectors = [
+                'button:has-text("Play")',
+                'button:has-text("START")',
+                'button:has-text("Start")',
+                '[class*="play"]:has-text("Play")',
+                '[role="button"]:has-text("Play")',
+                '.play-button',
+                'button.play',
+                'button[type="button"]:visible',
+            ]
+            
+            clicked = False
+            for selector in selectors:
+                try:
+                    elem = self.page.locator(selector).first
+                    if await elem.is_visible(timeout=2000):
+                        await asyncio.sleep(random.uniform(0.2, 0.6))
+                        await elem.click(timeout=5000)
+                        logger.info(f"Placed bet using selector: {selector}")
+                        clicked = True
+                        await asyncio.sleep(1)
+                        break
+                except Exception as e:
+                    logger.debug(f"Selector {selector} failed: {e}")
+                    continue
+            
+            if not clicked:
+                logger.warning("Could not find play button - will continue anyway")
                 await self._human_like_delay(200, 600)
-            except Exception as e:
-                logger.warning(f"Place bet action: {e}")
+                
+        except Exception as e:
+            logger.warning(f"Place bet action failed: {e}")
 
     async def simulate_tile_click(self, tile_index: int):
-        """Simulate clicking a specific tile"""
+        """Click a specific tile in the game"""
         if tile_index < 0 or tile_index >= len(TILE_REGIONS):
             raise ValueError(f"Invalid tile index: {tile_index}")
 
@@ -430,25 +468,79 @@ class PlayMeAutomation:
 
         if self.page:
             try:
-                viewport = await self.page.viewport_size()
-                x = int(tile["x"] * viewport["width"])
-                y = int(tile["y"] * viewport["height"])
-
-                await self._human_like_delay(100, 500)
-                await self.page.mouse.click(x, y)
-                logger.info(f"Clicked tile {tile_index} at ({x}, {y})")
+                # Try to click using locator first
+                tile_selectors = [
+                    f'[data-tile="{tile_index}"]',
+                    f'[data-index="{tile_index}"]',
+                    '.tile',
+                    '[role="button"]',
+                ]
+                
+                clicked = False
+                for selector in tile_selectors:
+                    try:
+                        elem = self.page.locator(selector).nth(tile_index)
+                        if await elem.is_visible(timeout=1000):
+                            await asyncio.sleep(random.uniform(0.1, 0.5))
+                            await elem.click(timeout=3000)
+                            logger.info(f"Clicked tile {tile_index} using selector: {selector}")
+                            clicked = True
+                            break
+                    except Exception:
+                        continue
+                
+                # Fallback to coordinate-based click
+                if not clicked:
+                    viewport = await self.page.viewport_size()
+                    x = int(tile["x"] * viewport["width"])
+                    y = int(tile["y"] * viewport["height"])
+                    
+                    await asyncio.sleep(random.uniform(0.1, 0.5))
+                    await self.page.mouse.click(x, y)
+                    logger.info(f"Clicked tile {tile_index} at ({x}, {y})")
+                    
             except Exception as e:
                 logger.warning(f"Tile click failed: {e}")
 
     async def simulate_cashout(self):
-        """Simulate clicking the cashout button"""
-        if self.page:
-            try:
-                # In actual implementation, target the cashout button
-                await self._human_like_delay(50, 300)
-                logger.info("Cashout clicked")
-            except Exception as e:
-                logger.warning(f"Cashout action: {e}")
+        """Click the cashout button"""
+        if not self.page:
+            return
+
+        try:
+            logger.info("Attempting to click cashout button...")
+            
+            # Multiple selector strategies for the cashout button
+            selectors = [
+                'button:has-text("Cash out")',
+                'button:has-text("CASH OUT")',
+                'button:has-text("Cashout")',
+                '[class*="cashout"]:visible',
+                '[class*="cash-out"]:visible',
+                'button[class*="cash"]:visible',
+                'div[role="button"]:has-text("Cash out")',
+            ]
+            
+            clicked = False
+            for selector in selectors:
+                try:
+                    elem = self.page.locator(selector).first
+                    if await elem.is_visible(timeout=1000):
+                        await asyncio.sleep(random.uniform(0.05, 0.3))
+                        await elem.click(timeout=3000)
+                        logger.info(f"Cashout clicked using selector: {selector}")
+                        clicked = True
+                        await asyncio.sleep(0.5)
+                        break
+                except Exception as e:
+                    logger.debug(f"Cashout selector {selector} failed: {e}")
+                    continue
+            
+            if not clicked:
+                logger.warning("Could not find cashout button")
+                
+        except Exception as e:
+            logger.warning(f"Cashout action failed: {e}")
 
     async def get_game_info(self) -> dict:
         """Get information about the game page"""

@@ -177,6 +177,21 @@ export default function LiveMonitor({ state }: LiveMonitorProps) {
           <p className="text-xs text-zinc-500 mb-1">Last Action</p>
           <p className="text-sm text-zinc-300">{state.status_message}</p>
         </div>
+
+        {/* Browser Screenshot */}
+        {state.last_screenshot && (
+          <div className="p-3 rounded-md bg-zinc-900 border border-zinc-800">
+            <p className="text-xs text-zinc-500 mb-2">Browser View</p>
+            <img 
+              src={`/${state.last_screenshot}`} 
+              alt="Live browser view" 
+              className="w-full rounded-md border border-zinc-700"
+              onError={(e) => {
+                (e.target as HTMLImageElement).style.display = 'none';
+              }}
+            />
+          </div>
+        )}
       </CardContent>
     </Card>
   );
